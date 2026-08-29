@@ -1,0 +1,7 @@
+instagrapi[video]>=2.18.0
+moviepy==2.2.1
+imageio-ffmpeg>=0.5.1
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.7.0

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReelBatch — Instagram Reels Batch Uploader</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c2333;--border:#2d333b;
+  --text:#e6edf3;--muted:#8b949e;--accent:#d62976;--accent2:#962fbf;
+  --green:#3fb950;--red:#f85149;--blue:#58a6ff;--yellow:#d29922;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 4px 22px}
+.logo{font-size:24px;font-weight:700;background:linear-gradient(90deg,#fd5949,var(--accent),var(--accent2),#4f5bd5);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;font-size:11px;color:var(--muted);-webkit-text-fill-color:var(--muted);letter-spacing:1px}
+.acct{display:flex;gap:10px;align-items:center;font-size:14px}
+.badge-user{background:var(--panel2);border:1px solid var(--border);padding:6px 14px;border-radius:20px;color:var(--blue)}
+button{cursor:pointer;border:none;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;
+  background:var(--panel2);color:var(--text);transition:.15s;border:1px solid var(--border)}
+button:hover{filter:brightness(1.25)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:linear-gradient(90deg,#fd5949,var(--accent))}
+.btn-green{background:var(--green);color:#04140a;border-color:transparent}
+.btn-red{background:var(--red);color:#fff;border-color:transparent}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:18px}
+.hidden{display:none!important}
+/* login */
+#loginCard{max-width:420px;margin:60px auto}
+#loginCard h2{margin-bottom:6px}
+#loginCard p.sub{color:var(--muted);font-size:13px;margin-bottom:18px;line-height:1.5}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+input[type=text],input[type=password]{width:100%;padding:11px 13px;border-radius:8px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text);font-size:14px}
+input:focus{outline:none;border-color:var(--accent)}
+#loginErr{color:var(--red);font-size:13px;margin-top:12px;display:none;line-height:1.5}
+#loginBtn{width:100%;margin-top:20px;padding:12px;font-size:15px}
+/* dropzone */
+#dropzone{border:2px dashed var(--border);border-radius:14px;padding:44px 20px;text-align:center;transition:.2s;cursor:pointer}
+#dropzone.drag{border-color:var(--accent);background:rgba(214,41,118,.08)}
+#dropzone .big{font-size:17px;font-weight:600;margin-bottom:8px}
+#dropzone .hint{color:var(--muted);font-size:13px}
+/* stats + controls */
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.stat{flex:1;min-width:100px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.set-item input[type=number],.set-item input[type=text],.set-item select{width:100%;padding:8px 10px;border-radius:7px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px}
+.switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
+.switch input{width:auto;accent-color:var(--accent)}
+/* table */
+.tbl-wrap{max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:var(--panel2);text-align:left;padding:10px 12px;font-size:11px;
+  text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border)}
+td{padding:9px 12px;border-bottom:1px solid #21262d;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.t-title{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.st-pending{background:#30363d;color:var(--muted)}
+.st-uploading{background:rgba(88,166,255,.15);color:var(--blue);animation:pulse 1.2s infinite}
+.st-posted{background:rgba(63,185,80,.15);color:var(--green)}
+.st-failed{background:rgba(248,81,73,.15);color:var(--red)}
+.st-skipped{background:#30363d;color:#6e7681;text-decoration:line-through}
+.rev-badge{display:inline-block;margin-left:6px;padding:3px 9px;border-radius:12px;font-size:10px;
+  font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+  background:rgba(210,153,34,.18);color:var(--yellow);border:1px solid rgba(210,153,34,.5);
+  animation:pulse 1.4s infinite}
+.btn-tick{background:var(--green);color:#04140a;border-color:transparent;font-weight:800}
+.btn-skipx{background:var(--red);color:#fff;border-color:transparent;font-weight:800}
+@keyframes pulse{50%{opacity:.55}}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.err-cell{color:var(--red);font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* notice / toast bar */
+#noticeBar{background:rgba(210,153,34,.12);border:1px solid rgba(210,153,34,.4);color:var(--yellow);
+  border-radius:10px;padding:10px 16px;font-size:13px;margin-bottom:14px;display:none}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">ReelBatch<small>BATCH REELS UPLOADER · NO OFFICIAL API</small></div>
+  <div class="acct" id="acctArea"></div>
+</header>
+
+<!-- LOGIN -->
+<div class="card" id="loginCard">
+  <h2>🔐 Connect your Instagram account</h2>
+  <p class="sub">Login happens once — the session is cached locally in
+    <b>cache\ig_session.json</b> so you won't be asked again. Everything stays on this machine.</p>
+  <form id="loginForm">
+    <label>Username</label>
+    <input type="text" id="inUser" autocomplete="username" required>
+    <label>Password</label>
+    <input type="password" id="inPass" autocomplete="current-password" required>
+    <div id="twofaRow" class="hidden">
+      <label id="codeLabel">Verification Code (6 digits)</label>
+      <input type="text" id="inCode" maxlength="8" placeholder="123456">
+    </div>
+    <button type="submit" id="loginBtn" class="btn-primary">Log In &amp; Cache Session</button>
+    <div id="loginErr"></div>
+  </form>
+
+  <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:16px">
+    <label>Alternative: login with sessionid (most reliable)</label>
+    <input type="text" id="inSess" placeholder="paste the sessionid cookie value">
+    <button type="button" id="sessBtn" class="btn-sm" style="margin-top:10px;width:100%">Login with sessionid</button>
+    <p class="sub" style="margin-top:10px">How to get it: open <b>instagram.com</b> in Chrome (while logged in)
+      → press <b>F12</b> → <b>Application</b> tab → <b>Cookies</b> → instagram.com →
+      copy the value of <b>sessionid</b> (a long string). This bypasses password risk-checks entirely.</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden">
+  <div id="noticeBar"></div>
+
+  <div class="card">
+    <div id="dropzone">
+      <div class="big">⬇️ Drag &amp; drop your reels here</div>
+      <div class="hint">or click to browse — MP4 / MOV / MKV / WEBM · batch of hundreds supported<br>
+        The reel title/caption is taken automatically from each video's filename.</div>
+      <input type="file" id="fileInput" multiple accept=".mp4,.mov,.mkv,.webm,.avi,.m4v" style="display:none">
+    </div>
+    <div class="controls" style="margin-top:14px;margin-bottom:0">
+      <button id="scanBtn" class="btn-sm">📂 Scan my workspace folders (auto-import all)</button>
+      <span style="color:var(--muted);font-size:12px">Scans both bundle folders &amp; adds any videos not queued yet.</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="stTotal">0</b><span>In queue</span></div>
+    <div class="stat"><b id="stPending">0</b><span>Pending</span></div>
+    <div class="stat"><b id="stPosted">0</b><span>Posted ✓</span></div>
+    <div class="stat"><b id="stFailed">0</b><span>Failed ✗</span></div>
+    <div class="stat"><b id="stReview" style="color:var(--yellow)">0</b><span>Awaiting review ⚠</span></div>
+    <div class="stat"><b id="stToday">0</b><span>Posted today</span></div>
+  </div>
+
+  <div class="card">
+    <div class="settings-grid" style="margin-bottom:14px">
+      <div class="set-item"><label>Min delay between posts (s)</label>
+        <input type="number" id="setMin" min="1"></div>
+      <div class="set-item"><label>Max delay between posts (s)</label>
+        <input type="number" id="setMax" min="1"></div>
+      <div class="set-item"><label>Daily upload cap (0 = ∞)</label>
+        <input type="number" id="setCap" min="0"></div>
+      <div class="set-item"><label>Parallel uploads at once</label>
+        <input type="number" id="setConc" min="1" max="10"></div>
+      <div class="set-item"><label>Caption suffix / hashtags for all reels</label>
+        <input type="text" id="setSuffix" placeholder="#fitness #workout …"></div>
+      <div class="set-item" style="display:flex;align-items:flex-end;padding-bottom:8px">
+        <label class="switch" style="margin:0"><input type="checkbox" id="setDry"> DRY RUN mode (no real posting)</label>
+      </div>
+    </div>
+    <div class="controls" style="margin-bottom:0">
+      <button id="saveSetBtn" class="btn-sm">💾 Save settings</button>
+      <button id="startBtn" class="btn-green">▶ Start uploading</button>
+      <button id="pauseBtn">⏸ Pause</button>
+      <button id="stopBtn" class="btn-red">⏹ Stop worker</button>
+      <button id="retryBtn" class="btn-sm">↻ Retry failed</button>
+      <button id="clearBtn" class="btn-sm">🧹 Clear queue (keep posted history)</button>
+      <span id="workerState" style="margin-left:auto;font-size:13px;color:var(--muted)"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="set-item" style="flex:1;min-width:260px">
+        <label>Bulk reel title — one title for every un-posted reel</label>
+        <input type="text" id="bulkTitle" placeholder="e.g. Daily fitness motivation 🔥">
+      </div>
+      <div class="set-item" style="width:210px">
+        <label>Mode</label>
+        <select id="bulkMode">
+          <option value="replace">✏️ Replace all titles</option>
+          <option value="prefix">⬅️ Prefix before filename</option>
+          <option value="append">➡️ Append after filename</option>
+        </select>
+      </div>
+      <button id="bulkApplyBtn" class="btn-sm btn-primary">Apply to all</button>
+      <span id="bulkHint" style="color:var(--muted);font-size:12px;padding-bottom:9px"></span>
+    </div>
+    <p style="color:var(--muted);font-size:11px;margin-top:8px">
+      Applies to pending / uploading / failed reels only — already-posted and skipped reels are never touched.
+      The global hashtag suffix below is still added on top at upload time.
+    </p>
+  </div>
+
+  <div class="card" style="padding:12px">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:34%">Title (from filename)</th><th>Status</th>
+          <th>Error</th><th>Link</th><th></th></tr></thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>ReelBatch runs 100% locally via instagrapi (unofficial API) · Use responsibly:
+    keep delays high &amp; daily caps low to avoid Instagram action-blocks.<br>
+    All session/queue/log data: <b>E:\reels automation\cache</b></footer>
+</div>
+<script>
+// ============================ ReelBatch frontend ============================
+const $ = id => document.getElementById(id);
+let STATE = {logged_in:false, username:null, worker:{running:false,paused:false},
+             settings:{}, queue:[]};
+let es = null;
+
+function fmtSize(p){ return p ? '' : ''; }
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+
+async function api(path, opts={}){
+  let r;
+  try{
+    r = await fetch(path, Object.assign({headers:{}}, opts));
+  }catch(e){
+    throw new Error('Cannot reach the ReelBatch server. Launch start.bat and keep its black window open.');
+  }
+  if(!r.ok){
+    let detail={}; try{ detail = await r.json(); }catch(e){}
+    let d = (detail && detail.detail!==undefined) ? detail.detail : detail;
+    if(Array.isArray(d)) d = (d[0]&&d[0].msg) ? {message:d[0].msg} : {message:JSON.stringify(d)};
+    if(typeof d==='string') d = {message:d};
+    if(!d || typeof d!=='object') d = {message:String(d)};
+    throw Object.assign(new Error(d.message||'Request failed'), {payload:d});
+  }
+  return r.json();
+}
+
+function showNotice(msg){
+  const bar=$('noticeBar');
+  if(!msg){ bar.style.display='none'; return; }
+  bar.textContent='ℹ️ '+msg; bar.style.display='block';
+  clearTimeout(showNotice._t);
+  showNotice._t=setTimeout(()=>bar.style.display='none', 12000);
+}
+
+// ---------------- rendering
+function render(){
+  // auth area
+  if(STATE.logged_in){
+    $('loginCard').classList.add('hidden');
+    $('mainApp').classList.remove('hidden');
+    $('acctArea').innerHTML =
+      `<span class="badge-user">👤 ${esc(STATE.username)}</span>`+
+      `<button class="btn-sm" onclick="doLogout()">Logout</button>`;
+  } else {
+    $('loginCard').classList.remove('hidden');
+    $('mainApp').classList.add('hidden');
+    $('acctArea').innerHTML='';
+  }
+  // settings inputs
+  if(!render._setDone && STATE.settings.min_delay!==undefined){
+    $('setMin').value=STATE.settings.min_delay;
+    $('setMax').value=STATE.settings.max_delay;
+    $('setCap').value=STATE.settings.daily_cap;
+    $('setConc').value=STATE.settings.concurrent_uploads??3;
+    $('setSuffix').value=STATE.settings.caption_suffix||'';
+    $('setDry').checked=!!STATE.settings.dry_run;
+    render._setDone=true;
+  }
+  // stats
+  const q=STATE.queue;
+  $('stTotal').textContent=q.length;
+  $('stPending').textContent=q.filter(i=>i.status==='pending'||i.status==='uploading').length;
+  $('stPosted').textContent=q.filter(i=>i.status==='posted').length;
+  $('stFailed').textContent=q.filter(i=>i.status==='failed').length;
+  $('stReview').textContent=q.filter(i=>i.needs_review&&i.status==='pending').length;
+  const today=new Date().toISOString().slice(0,10);
+  $('stToday').textContent=q.filter(i=>i.status==='posted'&&(i.posted_at||'').startsWith(today)).length;
+  // worker state label
+  const w=STATE.worker;
+  $('workerState').textContent = w.running ? (w.paused?'⏸ PAUSED':'🟢 RUNNING')
+                                           : '⚪ idle';
+  $('startBtn').disabled=w.running;
+  $('pauseBtn').disabled=!w.running;
+  $('stopBtn').disabled=!w.running;
+  $('pauseBtn').textContent=w.running&&w.paused?'▶ Resume':'⏸ Pause';
+  // bulk-title hint
+  const bulkN=q.filter(i=>['pending','uploading','failed'].includes(i.status)).length;
+  $('bulkHint').textContent=`${bulkN} reel(s) will be updated.`;
+  // queue table
+  const tb=$('queueBody');
+  if(!q.length){
+    tb.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:26px">'+
+      'Queue is empty — drop files above or use “Scan my workspace folders”.</td></tr>';
+    return;
+  }
+  tb.innerHTML=q.map(i=>{
+    const link=i.post_url?`<a href="${i.post_url}" target="_blank">open ↗</a>`:'—';
+    const review=(i.needs_review&&i.status==='pending')
+      ?`<span class="rev-badge" title="This reel entered the queue a 2nd time. Approve to upload it, or skip it.">⚠ review</span>`:'';
+    const capBlock=(i.caption_status==='blocked'&&i.status==='posted')
+      ?`<span title="Instagram stripped this reel's caption and locked it from edits (content flagged). Retrying won't help.">🚫</span>`:'';
+    let actions='';
+    if(review){
+      actions=`<button class="btn-sm btn-tick" title="Approve — queue this reel again"
+                 onclick="approveItem('${i.id}')">✓</button> `+
+              `<button class="btn-sm btn-skipx" title="Skip — never upload this reel"
+                 onclick="skipItem('${i.id}')">✗</button> `;
+    }
+    const del=(i.status==='uploading')?'':
+      `<button class="btn-sm" title="Remove from queue" onclick="delItem('${i.id}')">🗑</button>`;
+    const eff=(i.custom_caption&&i.custom_caption.trim())?i.custom_caption:i.title;
+    const mark=(eff!==i.title)?` <span style="color:var(--blue)" title="Custom title applied (original filename kept internally)">✏️</span>`:'';
+    return `<tr><td class="t-title" title="${esc(i.path)}">${esc(eff)}${mark}</td>`+
+      `<td><span class="status st-${i.status}">${i.status}</span>${review}${capBlock}</td>`+
+      `<td class="err-cell" title="${esc(i.error)}">${esc(i.error)}</td>`+
+      `<td>${link}</td><td style="text-align:right;white-space:nowrap">${actions}${del}</td></tr>`;
+  }).join('');
+}
+// ---------------- SSE live updates
+function connectEvents(){
+  if(es) es.close();
+  es = new EventSource('/api/events');
+  es.onmessage = e=>{
+    try{
+      const ev = JSON.parse(e.data);
+      if(ev.type==='state'){
+        STATE = ev;
+        if(!render._setDone) render(); else { render._setDone=false; render(); }
+      } else if(ev.type==='notice'){
+        showNotice(ev.message);
+      }
+    }catch(err){}
+  };
+  es.onerror = ()=>{ /* EventSource auto-reconnects */ };
+}
+
+// ---------------- auth
+$('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const btn=$('loginBtn'); btn.disabled=true; btn.textContent='Connecting…';
+  $('loginErr').style.display='none';
+  try{
+    await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:$('inUser').value.trim(),
+                           password:$('inPass').value,
+                           code:$('inCode').value.trim()||null})});
+    render._setDone=false;
+    const st=await api('/api/state'); STATE=st; render();
+  }catch(err){
+    const d = err.payload || {};
+    if(d.two_factor || d.challenge){
+      $('twofaRow').classList.remove('hidden');
+      $('inCode').focus();
+      $('codeLabel').textContent = d.challenge
+        ? 'Verification code Instagram sent you (email/SMS)'
+        : '2FA Code (6 digits)';
+      $('loginErr').textContent='📲 '+ (d.message||'Enter the code and submit again.');
+    } else {
+      $('loginErr').textContent='❌ '+ (d.message||err.message||'Login failed');
+    }
+    $('loginErr').style.display='block';
+  }finally{
+    btn.disabled=false; btn.textContent='Log In & Cache Session';
+  }
+});
+
+$('sessBtn').addEventListener('click', async ()=>{
+  const btn=$('sessBtn'); btn.disabled=true; btn.textContent='Verifying sessionid…';
+  $('loginErr').style.display='none';
+  try{
+    await api('/api/login-session',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sessionid:$('inSess').value.trim()})});
+    render._setDone=false;
+    const st=await api('/api/state'); STATE=st; render();
+  }catch(err){
+    const d = err.payload || {};
+    $('loginErr').textContent='❌ '+ (d.message||err.message||'sessionid login failed');
+    $('loginErr').style.display='block';
+  }finally{
+    btn.disabled=false; btn.textContent='Login with sessionid';
+  }
+});
+
+async function doLogout(){
+  if(!confirm('Log out and delete the cached Instagram session?')) return;
+  await api('/api/logout',{method:'POST'});
+  render._setDone=false;
+  STATE=await api('/api/state'); render();
+}
+
+// ---------------- drag & drop
+const dz=$('dropzone');
+dz.addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>{ uploadFiles(e.target.files); e.target.value=''; });
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{
+  e.preventDefault(); dz.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{
+  e.preventDefault(); dz.classList.remove('drag');}));
+dz.addEventListener('drop',e=>uploadFiles(e.dataTransfer.files));
+// prevent browser from opening dropped files outside the zone
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+
+async function uploadFiles(fileList){
+  const files=[...fileList].filter(f=>/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name));
+  if(!files.length){ showNotice('No supported video files in that drop.'); return; }
+  showNotice(`Uploading ${files.length} file(s) to the local queue…`);
+  const fd=new FormData();
+  files.forEach(f=>fd.append('files',f,f.name));
+  try{
+    const res=await api('/api/upload',{method:'POST',body:fd});
+    showNotice(`Queued ${res.queued} of ${res.received} dropped file(s).`);
+  }catch(err){ showNotice('Upload failed: '+err.message); }
+}
+
+// ---------------- actions
+$('scanBtn').onclick=async()=>{
+  $('scanBtn').disabled=true;
+  try{ const r=await api('/api/scan',{method:'POST'});
+    showNotice(`Scan complete — found ${r.found} videos, ${r.queued_new} newly queued.`);
+  }catch(err){ showNotice('Scan failed: '+err.message); }
+  finally{ $('scanBtn').disabled=false; }
+};
+$('startBtn').onclick=async()=>{
+  if(!STATE.queue.some(i=>i.status==='pending')){
+    showNotice('Nothing pending to upload.'); return;
+  }
+  try{ await api('/api/queue/start',{method:'POST'}); }
+  catch(err){ showNotice('Could not start: '+err.message); }
+};
+$('pauseBtn').onclick=()=>api('/api/queue/pause',{method:'POST'});
+$('stopBtn').onclick=()=>api('/api/queue/stop',{method:'POST'});
+$('retryBtn').onclick=async()=>{
+  const r=await api('/api/queue/retry-failed',{method:'POST'});
+  showNotice(`Re-queued ${r.requeued} failed item(s).`);
+};
+$('clearBtn').onclick=async()=>{
+  if(!confirm('Remove all pending/failed items from the queue? Posted history is kept.'))return;
+  await api('/api/queue/clear',{method:'POST'});
+};
+async function delItem(id){ await api('/api/queue/item/'+id,{method:'DELETE'}); }
+
+async function approveItem(id){
+  try{ const r=await api('/api/queue/approve/'+id,{method:'POST'});
+    showNotice('✓ '+r.message);
+  }catch(err){ showNotice(err.message); }
+}
+async function skipItem(id){
+  try{ const r=await api('/api/queue/skip/'+id,{method:'POST'});
+    showNotice('✗ '+r.message);
+  }catch(err){ showNotice(err.message); }
+}
+
+$('bulkApplyBtn').onclick=async()=>{
+  const text=$('bulkTitle').value.trim();
+  const mode=$('bulkMode').value;
+  if(mode==='replace'&&!text){ showNotice('Type a title first.'); return; }
+  const n=STATE.queue.filter(i=>['pending','uploading','failed'].includes(i.status)).length;
+  if(!n){ showNotice('Nothing to update — no un-posted reels in the queue.'); return; }
+  const modeLabel={replace:'REPLACE',prefix:'PREFIX',append:'APPEND'}[mode];
+  if(!confirm(`${modeLabel} the title of ${n} reel(s)?`)) return;
+  const btn=$('bulkApplyBtn'); btn.disabled=true;
+  try{
+    const r=await api('/api/queue/bulk-title',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title:text,mode})});
+    $('bulkTitle').value='';
+    showNotice(`✏️ ${r.mode} applied to ${r.updated} reel(s).`);
+  }catch(err){ showNotice('Bulk title failed: '+err.message); }
+  finally{ btn.disabled=false; }
+};
+
+$('saveSetBtn').onclick=async()=>{  try{
+    await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({min_delay:+$('setMin').value,max_delay:+$('setMax').value,
+        daily_cap:+$('setCap').value,concurrent_uploads:+$('setConc').value||3,
+        caption_suffix:$('setSuffix').value,
+        dry_run:$('setDry').checked})});
+    render._setDone=true;
+    showNotice('Settings saved.');
+  }catch(err){ showNotice('Save failed: '+err.message); }
+};
+
+// ---------------- init
+(async function init(){
+  try{ STATE=await api('/api/state'); }catch(e){}
+  render();
+  connectEvents();
+})();
+// __PART2__
+</script>
+</body>
+</html>
+
